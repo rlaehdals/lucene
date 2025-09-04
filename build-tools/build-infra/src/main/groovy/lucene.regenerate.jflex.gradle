@@ -31,8 +31,6 @@ configure(rootProject) {
 }
 
 def resources = rootProject.file("gradle/regenerate/jflex")
-def skeletonDefault = file("${resources}/skeleton.default.txt")
-def skeletonNoBufferExpansion = file("${resources}/skeleton.disable.buffer.expansion.txt")
 
 configure(project(":lucene:core")) {
   task generateStandardTokenizerInternal(type: JFlexTask) {
@@ -40,7 +38,6 @@ configure(project(":lucene:core")) {
     group = "generation"
 
     jflexFile = file('src/java/org/apache/lucene/analysis/standard/StandardTokenizerImpl.jflex')
-    skeleton = skeletonNoBufferExpansion
 
     doLast {
       ant.replace(
@@ -119,7 +116,6 @@ configure(project(":lucene:analysis:common")) {
     group = "generation"
 
     jflexFile = file('src/java/org/apache/lucene/analysis/wikipedia/WikipediaTokenizerImpl.jflex')
-    skeleton = skeletonDefault
   }
 
   task generateClassicTokenizerInternal(type: JFlexTask) {
@@ -127,7 +123,6 @@ configure(project(":lucene:analysis:common")) {
     group = "generation"
 
     jflexFile = file('src/java/org/apache/lucene/analysis/classic/ClassicTokenizerImpl.jflex')
-    skeleton = skeletonDefault
   }
 
   task generateUAX29URLEmailTokenizerInternal(type: JFlexTask) {
@@ -135,7 +130,6 @@ configure(project(":lucene:analysis:common")) {
     group = "generation"
 
     jflexFile = file('src/java/org/apache/lucene/analysis/email/UAX29URLEmailTokenizerImpl.jflex')
-    skeleton = skeletonNoBufferExpansion
     heapSize = "12g"
 
     // Add included files as inputs.
@@ -205,7 +199,6 @@ configure(project(":lucene:analysis:common")) {
     inputs.file file('src/java/org/apache/lucene/analysis/charfilter/HTMLCharacterEntities.jflex')
 
     jflexFile = file('src/java/org/apache/lucene/analysis/charfilter/HTMLStripCharFilter.jflex')
-    skeleton = skeletonDefault
   }
 
   def extraConfig = [
@@ -235,9 +228,6 @@ configure(project(":lucene:analysis:common")) {
 class JFlexTask extends DefaultTask {
   @InputFile
   File jflexFile
-
-  @InputFile
-  File skeleton
 
   @Internal
   String heapSize
