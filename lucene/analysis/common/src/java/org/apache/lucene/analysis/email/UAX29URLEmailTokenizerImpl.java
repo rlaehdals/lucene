@@ -54,7 +54,7 @@ public final class UAX29URLEmailTokenizerImpl {
   /** Initial size of the lookahead buffer. */
   private int ZZ_BUFFERSIZE = 255;
 
-  /** Lexical States. */
+  // Lexical states.
   public static final int YYINITIAL = 0;
   public static final int AVOID_BAD_URL = 2;
 
@@ -32811,7 +32811,7 @@ public final class UAX29URLEmailTokenizerImpl {
    * This buffer contains the current text to be matched and is the source of the {@link #yytext()}
    * string.
    */
-  private char zzBuffer[] = new char[ZZ_BUFFERSIZE];
+  private char zzBuffer[] = new char[Math.min(ZZ_BUFFERSIZE, zzMaxBufferLen())];
 
   /** Text position at the last accepting state. */
   private int zzMarkedPos;
@@ -32972,17 +32972,29 @@ public final class UAX29URLEmailTokenizerImpl {
       zzStartRead = 0;
     }
 
-    /* fill the buffer with new input */
-    int requested = zzBuffer.length - zzEndRead - zzFinalHighSurrogate;
-    if (requested == 0) {
-      return true;
+    /* is the buffer big enough? */
+    if (zzCurrentPos >= zzBuffer.length - zzFinalHighSurrogate && zzCanGrow()) {
+      /* if not, and it can grow: blow it up */
+      char newBuffer[] = new char[Math.min(zzBuffer.length * 2, zzMaxBufferLen())];
+      System.arraycopy(zzBuffer, 0, newBuffer, 0, zzBuffer.length);
+      zzBuffer = newBuffer;
+      zzEndRead += zzFinalHighSurrogate;
+      zzFinalHighSurrogate = 0;
     }
+
+    /* fill the buffer with new input */
+    int requested = zzBuffer.length - zzEndRead;
     int numRead = zzReader.read(zzBuffer, zzEndRead, requested);
 
     /* not supposed to occur according to specification of java.io.Reader */
     if (numRead == 0) {
-      throw new java.io.IOException(
-          "Reader returned 0 characters. See JFlex examples/zero-reader for a workaround.");
+      if (requested == 0) {
+        throw new java.io.EOFException("Scan buffer limit reached ["+zzBuffer.length+"]");
+      }
+      else {
+        throw new java.io.IOException(
+            "Reader returned 0 characters. See JFlex examples/zero-reader for a workaround.");
+      }
     }
     if (numRead > 0) {
       zzEndRead += numRead;
@@ -32990,9 +33002,6 @@ public final class UAX29URLEmailTokenizerImpl {
         if (numRead == requested) { // We requested too few chars to encode a full Unicode character
           --zzEndRead;
           zzFinalHighSurrogate = 1;
-          if (numRead == 1) {
-            return true;
-          }
         } else {                    // There is room in the buffer for at least one more char
           int c = zzReader.read();  // Expecting to read a paired low surrogate char
           if (c == -1) {
@@ -33043,8 +33052,9 @@ public final class UAX29URLEmailTokenizerImpl {
     zzEOFDone = false;
     yyResetPosition();
     zzLexicalState = YYINITIAL;
-    if (zzBuffer.length > ZZ_BUFFERSIZE) {
-      zzBuffer = new char[ZZ_BUFFERSIZE];
+    int initBufferSize = Math.min(ZZ_BUFFERSIZE, zzMaxBufferLen());
+    if (zzBuffer.length > initBufferSize) {
+      zzBuffer = new char[initBufferSize];
     }
   }
 
